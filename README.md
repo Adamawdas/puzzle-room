@@ -1,7 +1,5 @@
 # Puzzle Room
 
-[Русский](README.md) · **English** · [Changelog (Russian)](CHANGELOG.md)
-
 Desktop jigsaw puzzle application for turning your own images into puzzles, solo or cooperatively over LAN, virtual LAN (Tailscale, ZeroTier, Radmin VPN), or Cloudflare Tunnel.
 
 Current version: **0.12.0**. Ready-made builds: Windows (portable zip), Linux (AppImage, x64 and arm64) and Android APK in [GitHub Releases](https://github.com/Adamawdas/puzzle-room/releases); the Android APK is also in [Forgejo Releases](https://git.mousie.day/carmilla/puzzles/releases). You can also run it via Nix or from source.
@@ -30,15 +28,15 @@ Current version: **0.12.0**. Ready-made builds: Windows (portable zip), Linux (A
 - **Random picture pool:** select several images in the Gallery and one of them is picked at random when the room is created.
 
 ### Helpers, Presets & Locked Rules
-- **Helper presets:** `Fair play` (no preview, ghost, highlights, or auto-sorting), `Normal`, `Assisted`, and `All helpers`. The default preset for new rooms is set in Settings -> General (`All helpers` by default).
+- **Helper presets:** `Fair play` (no preview, ghost, highlights, or auto-sorting), `Normal`, `Assisted`, and `All helpers`. The default preset for new rooms is set in Settings -> General (`Fair play` by default).
 - **Lock rules for this room:** enabled automatically with `Fair play`. Once locked, disabled helpers and challenge modes (rotation, face-down pieces, pile protection, Fair Light, snap strength) cannot be relaxed mid-game, enforced by the host.
 
 ### Gallery & Image Packs
 - **Personal image gallery** per profile, separate from your puzzle rooms. Import single files, whole folders as named packs, drag and drop, paste from the clipboard, or add a picture by its link.
 - **No duplicates:** every image is deduplicated by SHA-256.
 - **Automatic tags:** `meta:animated`, `meta:highres`, `meta:wide` and more from the image header, tags from file names and `.txt` / `.json` sidecar files.
-- **Find art:** background downloads by tags or artist from four safe-for-work art boards (Safebooru, e926, the safe Danbooru mirror, Konachan.net), and tag lookup by file hash. Only posts that the board itself rates as safe are used. This is enforced in code (`src/shared/booru.js`) and has no off switch; boards with adult content are not supported.
-- **Tag search** (`tag`, `-exclude`, `~or`, `mask*`), pack and rating filters, and a "not puzzled yet" filter that hides images you already used (on by default).
+- **Find art:** background downloads from art boards and open museum collections, and tag lookup by file hash.
+- **Tag search** (`tag`, `-exclude`, `~or`, `mask*`), pack filters, and a "not puzzled yet" filter that hides images you already used (on by default).
 - **Full-size viewer:** a click on a picture or video opens it large, with zoom, rotation, video playback and arrows; the puzzle is made from there. The play button on a card still makes a puzzle at once.
 - The gallery and packs are included in `.prprofile` profile export/import.
 
@@ -69,7 +67,7 @@ Current version: **0.12.0**. Ready-made builds: Windows (portable zip), Linux (A
 - **Seasonal events:** 27 events over the whole year (Winter Holidays, World Puzzle Day, Lunar New Year, Halloween, Museum Days, Space Week and others) with bonus XP, a dismissible lobby banner, festive victory effects, and three goals each that open exclusive achievements and cosmetics. Unfinished goals are kept until the event returns.
 - **Mode achievements:** rewards for Fair play (including locked rules), rotation, flipping, double-sided puzzles, Mystery rolls, Box Mode, Zen mode, high chaos, Sticky, Rot, hidden names, puzzles of many pictures, speed, and co-op.
 - **Serverless friends:** exchange friend cards via `PR1:...` codes or send friend requests directly inside a multiplayer room.
-- **Lobby library:** folders, statuses (`Planned`, `Playing`, `On Hold`, `Completed`, `Dropped`), pinning, notes, tag search (`tag`, `-exclude`, `~or`, `mask*`), content ratings (`SFW`/`NSFW`/`NSFL`) with safe mode (`Alt+H`), grid/compact/list views, sorting, grouping, and batch edits.
+- **Lobby library:** folders, statuses (`Planned`, `Playing`, `On Hold`, `Completed`, `Dropped`), pinning, notes, tag search (`tag`, `-exclude`, `~or`, `mask*`), grid/compact/list views, sorting, grouping, and batch edits.
 
 ### Audio, Jukebox & Video Export
 - **Procedural sound effects:** 20+ WebAudio voices per action (pick, drop, snap, rotate, flip, chat, complete) plus presets, reverb, pitch variation, and stereo panning.
@@ -85,7 +83,7 @@ Current version: **0.12.0**. Ready-made builds: Windows (portable zip), Linux (A
 ### Multiplayer, Rules & Security
 - **Authoritative host architecture:** the room always runs as a local WebSocket server (`RoomHost`) inside the host process. The host's UI connects via `127.0.0.1` using a per-session secret `localKey`; peers connect over LAN/VPN or Cloudflare Tunnel.
 - **Coalesced 50 Hz networking & backpressure:** high-frequency drags and cursors are coalesced at 50 Hz with per-client socket backpressure and targeted race recovery. The room's picture and jukebox tracks are streamed in 48 KB binary chunks between moves, so a slow connection shows a progress bar instead of timing out.
-- **Room rules & player permissions:** helper presets or individual helper toggles ("cheats") for everyone in the room, optional rule locking, and per-player permissions (move, lock, flip, tables, pour, rules, chat, music) kicking players, and undoing a player's moves of the last 30 seconds.
+- **Room rules & player permissions:** helper presets or individual helper toggles ("cheats") for everyone in the room, optional rule locking, and per-player permissions (move, lock, flip, tables, pour, rules, chat, music), kicking players, and undoing a player's moves of the last 30 seconds.
 - **Security:** Chromium `sandbox: true`, `contextIsolation: true`, `nodeIntegration: false`, strict CSP, text-only DOM insertion for user strings, message size and flood limits, SHA-256 verification for `cloudflared`, and downloads that never touch private network addresses.
 
 ## Default Controls
