@@ -1,0 +1,98 @@
+{
+  "name": "puzzle-room",
+  "version": "0.12.0",
+  "description": "Desktop jigsaw puzzle app with custom images, mini-tables, and LAN multiplayer",
+  "main": "src/main/main.js",
+  "scripts": {
+    "start": "electron .",
+    "test": "node test/logic.test.js && node test/booru.test.js && node test/net.test.js",
+    "fetch:cloudflared": "node scripts/fetch-cloudflared.mjs",
+    "dist:win": "node scripts/fetch-cloudflared.mjs win32 x64 && electron-builder --win zip --x64",
+    "dist:mac": "node scripts/fetch-cloudflared.mjs darwin && electron-builder --mac",
+    "dist:linux": "node scripts/fetch-cloudflared.mjs linux && electron-builder --linux AppImage",
+    "test:e2e": "electron test/e2e.mjs",
+    "dist:win-exe": "node scripts/fetch-cloudflared.mjs win32 x64 && electron-builder --win portable --x64"
+  },
+  "keywords": [],
+  "author": "Puzzle Room",
+  "license": "MIT",
+  "dependencies": {
+    "mp4-muxer": "^5.2.2",
+    "webm-muxer": "^5.1.4",
+    "ws": "^8.23.4"
+  },
+  "devDependencies": {
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0"
+  },
+  "productName": "Puzzle Room",
+  "type": "module",
+  "build": {
+    "appId": "fun.puzzleroom.app",
+    "productName": "Puzzle Room",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "src/**/*",
+      "package.json",
+      "build/icon.png",
+      "!test/**"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "zip",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.png",
+      "signAndEditExecutable": false,
+      "extraFiles": [
+        {
+          "from": "build/portable.txt",
+          "to": "portable.txt"
+        }
+      ],
+      "extraResources": [
+        {
+          "from": "build/bin/cloudflared.exe",
+          "to": "bin/cloudflared.exe"
+        }
+      ]
+    },
+    "mac": {
+      "target": [
+        "dmg"
+      ],
+      "category": "public.app-category.puzzle-games",
+      "icon": "build/icon.png",
+      "extraResources": [
+        {
+          "from": "build/bin/cloudflared",
+          "to": "bin/cloudflared"
+        }
+      ]
+    },
+    "linux": {
+      "target": [
+        "AppImage"
+      ],
+      "category": "Game",
+      "icon": "build/icon.png",
+      "extraResources": [
+        {
+          "from": "build/bin/cloudflared",
+          "to": "bin/cloudflared"
+        }
+      ]
+    },
+    "artifactName": "PuzzleRoom-${version}-${os}-${arch}.${ext}"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://git.mousie.day/carmilla/puzzles.git"
+  }
+}

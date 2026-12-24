@@ -1,0 +1,114 @@
+name: Release Android APK
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag (e.g. v0.11.0; defaults to v<package.json version>)'
+        required: false
+        default: ''
+
+permissions:
+  contents: write
+
+jobs:
+  release-android:
+    name: Android APK
+    runs-on: nixos
+    steps:
+      - name: Checkout repository
+        shell: bash
+        env:
+          FORGEJO_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          for d in /run/current-system/sw/bin /nix/var/nix/profiles/default/bin "${HOME:-}/.nix-profile/bin"; do
+            [[ -d "$d" ]] && echo "$d" >> "$GITHUB_PATH"
+          done
+          find . -mindepth 1 -maxdepth 1 -exec rm -rf {} +
+          REPO_URL="${GITHUB_SERVER_URL%/}/${GITHUB_REPOSITORY}.git"
+          AUTH_B64="$(printf 'x-access-token:%s' "$FORGEJO_TOKEN" | base64 | tr -d '\n')"
+          REF="${GITHUB_SHA:-${GITHUB_REF}}"
+          git init -q .
+          git -c "http.extraHeader=Authorization: Basic ${AUTH_B64}" fetch --depth=1 --no-tags "$REPO_URL" "$REF"
+          git checkout -q --force FETCH_HEAD
+
+      - name: Run unit tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          export PATH="/run/current-system/sw/bin:/nix/var/nix/profiles/default/bin:${PATH}"
+          [[ -f /etc/ssl/certs/ca-bundle.crt ]] && export NIX_SSL_CERT_FILE="${NIX_SSL_CERT_FILE:-/etc/ssl/certs/ca-bundle.crt}"
+          nix develop --extra-experimental-features "nix-command flakes" path:.#android -c bash -euo pipefail -c '
+            node test/logic.test.js
+            node test/booru.test.js
+          '
+
+      - name: Build signed Android APK
+        id: build
+        shell: bash
+        env:
+          INPUT_TAG: ${{ inputs.tag }}
+          ANDROID_KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+          ANDROID_KEYSTORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASS }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASS: ${{ secrets.ANDROID_KEY_PASS }}
+        run: |
+          set -euo pipefail
+          export PATH="/run/current-system/sw/bin:/nix/var/nix/profiles/default/bin:${PATH}"
+          [[ -f /etc/ssl/certs/ca-bundle.crt ]] && export NIX_SSL_CERT_FILE="${NIX_SSL_CERT_FILE:-/etc/ssl/certs/ca-bundle.crt}"
+          nix develop --extra-experimental-features "nix-command flakes" path:.#android -c bash -euo pipefail -c '
+            VER="$(node -p "JSON.parse(require(\"fs\").readFileSync(\"package.json\",\"utf8\")).version")"
+            if [[ "${GITHUB_REF_TYPE:-}" == "tag" ]]; then
+              TAG="${GITHUB_REF_NAME}"
+            elif [[ -n "${INPUT_TAG:-}" ]]; then
+              TAG="${INPUT_TAG}"
+            else
+              TAG="v${VER}"
+            fi
+            if [[ "$TAG" != "v${VER}" ]]; then
+              echo "Tag $TAG does not match package.json version ${VER}" >&2
+              exit 1
+            fi
+
+            if [[ -z "${HOME:-}" || ! -w "${HOME}" ]]; then
+              export HOME="${RUNNER_TEMP:-/tmp}/pr-home"
+              mkdir -p "$HOME"
+            fi
+
+            if [[ -n "${ANDROID_KEYSTORE_B64:-}" ]]; then
+              mkdir -p "${HOME}/.android"
+              printf "%s" "$ANDROID_KEYSTORE_B64" | base64 -d > "${HOME}/.android/release.keystore"
+              export ANDROID_KEYSTORE_PATH="${HOME}/.android/release.keystore"
+            fi
+
+            export OUT_APK="dist/PuzzleRoom-${VER}-android.apk"
+            bash scripts/build-android.sh
+
+            rm -rf release-assets
+            mkdir -p release-assets
+            cp "$OUT_APK" release-assets/
+            (cd release-assets && sha256sum * > SHA256SUMS.txt && ls -lh && cat SHA256SUMS.txt)
+
+            echo "version=${VER}" >> "$GITHUB_OUTPUT"
+            echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+          '
+
+      - name: Publish Forgejo Release
+        shell: bash
+        env:
+          FORGEJO_TOKEN: ${{ github.token }}
+          FORGEJO_API_URL: ${{ github.api_url }}
+          GITHUB_SERVER_URL: ${{ github.server_url }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          RELEASE_TAG: ${{ steps.build.outputs.tag }}
+          RELEASE_SHA: ${{ github.sha }}
+          ASSETS_DIR: release-assets
+        run: |
+          set -euo pipefail
+          export PATH="/run/current-system/sw/bin:/nix/var/nix/profiles/default/bin:${PATH}"
+          [[ -f /etc/ssl/certs/ca-bundle.crt ]] && export NIX_SSL_CERT_FILE="${NIX_SSL_CERT_FILE:-/etc/ssl/certs/ca-bundle.crt}"
+          nix develop --extra-experimental-features "nix-command flakes" path:.#android -c node scripts/publish-forgejo-release.mjs
